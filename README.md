@@ -11,11 +11,11 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 ## Using it
 
 ```text
-require github.com/romaine-life/transcript v0.1.0
+require forgejo.romaine.life/romaine-life/transcript v0.1.0
 ```
 
 ```go
-import "github.com/romaine-life/transcript"
+import "forgejo.romaine.life/romaine-life/transcript"
 
 reply, cwd, err := transcript.LastReply(path)
 ```
