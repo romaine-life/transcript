@@ -1,0 +1,8 @@
+[package]
+name = "transcript"
+version = "0.1.0"
+edition = "2024"
+description = "The Go package forgejo.romaine.life/romaine-life/transcript in Rust; its parts follow (ATT-98)"
+license = "MIT"
+repository = "https://forgejo.romaine.life/romaine-life/transcript"
+publish = false
