@@ -1,5 +1,9 @@
 # transcript
 
+> A library of [ordos](https://forgejo.romaine.life/ordos/ordos): ordos is its first consumer,
+> and what ordos needs decides a change here. Repositories outside ordos use it too, from
+> `forgejo.romaine.life/ordos/transcript`; what they need comes second.
+
 Reads a Claude session's transcript for what was said in it: the messages sent, carrying on from
 where a read stopped, the last reply and the folder it ran in, and a prompt as it was typed.
 claude-pane and tmux-strip read transcripts with it.
@@ -11,23 +15,23 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 ## Using it
 
 ```text
-require forgejo.romaine.life/romaine-life/transcript v0.1.0
+require forgejo.romaine.life/ordos/transcript v0.1.0
 ```
 
 ```go
-import "forgejo.romaine.life/romaine-life/transcript"
+import "forgejo.romaine.life/ordos/transcript"
 
 reply, cwd, err := transcript.LastReply(path)
 ```
 
 **Rust** (`transcript`, by git tag): a Rust crate (`rust/`) beside the Go module with the
-same behaviour, taken as [netclient](https://forgejo.romaine.life/romaine-life/netclient) is.
+same behaviour, taken as [netclient](https://forgejo.romaine.life/ordos/netclient) is.
 The Go goes when its last Go user has converted
 ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
 [ATT-98](https://openproject.home.romaine.life/wp/ATT-98)).
 
 ```toml
-transcript = { git = "https://forgejo.romaine.life/romaine-life/transcript", tag = "v…" }
+transcript = { git = "https://forgejo.romaine.life/ordos/transcript", tag = "v…" }
 ```
 
 ```rust
@@ -43,7 +47,7 @@ let at = transcript::read(path, from, |text| seen.push(text.to_string()))?;
 | `Typed(prompt)` | `typed(prompt)` |
 
 Each line is read as Go's `json.Unmarshal` reads it, through
-[gojson](https://forgejo.romaine.life/romaine-life/gojson), so a line Go skips is skipped;
+[gojson](https://forgejo.romaine.life/ordos/gojson), so a line Go skips is skipped;
 lines are split as Go's scanner splits them; a file that won't open reads as Go's error.
 Measured against the Go side by side on 415 generated transcripts, a folder and a missing
 file (ordinary lines; every field null, missing or of the wrong type; keys in other cases;

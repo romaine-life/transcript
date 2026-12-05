@@ -1,3 +1,3 @@
-module forgejo.romaine.life/romaine-life/transcript
+module forgejo.romaine.life/ordos/transcript
 
 go 1.26.1
