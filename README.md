@@ -14,21 +14,12 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 
 ## Using it
 
-```text
-require forgejo.romaine.life/ordos/transcript v0.1.0
-```
-
-```go
-import "forgejo.romaine.life/ordos/transcript"
-
-reply, cwd, err := transcript.LastReply(path)
-```
-
-**Rust** (`transcript`, by git tag): a Rust crate (`rust/`) beside the Go module with the
-same behaviour, taken as [netclient](https://forgejo.romaine.life/ordos/netclient) is.
-The Go goes when its last Go user has converted
-([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
-[ATT-98](https://openproject.home.romaine.life/wp/ATT-98)).
+The crate `transcript` (`rust/`), taken by git tag as
+[netclient](https://forgejo.romaine.life/ordos/netclient) is. It was converted from the Go
+module ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
+[ATT-98](https://openproject.home.romaine.life/wp/ATT-98)), which went with
+[ORD-50](https://openproject.home.romaine.life/wp/ORD-50) once no Go program imported it;
+v0.1.4 is the last tag with it.
 
 ```toml
 transcript = { git = "https://forgejo.romaine.life/ordos/transcript", tag = "v…" }
@@ -58,21 +49,19 @@ compared side by side; its tests run in CI.
 
 ## Testing
 
-`go test ./...` and `cargo test`, on sample transcripts.
+`cargo test`, on sample transcripts.
 
-The side-by-side comparison is kept in the repository and runs only when `CMP_DIR` names an
-empty folder: the Go writes the transcripts and its answers there, then the Rust runs the
-same calls and prints every difference.
+The side-by-side comparison runs only when `CMP_DIR` names an empty folder: the Go writes the
+transcripts and its answers there, then the Rust runs the same calls and prints every
+difference. The Go's recorder is `compare_test.go` at v0.1.4, run in a checkout of that tag:
 
 ```text
-CMP_DIR=<folder> go test -run TestCompare .
+git worktree add ../transcript-go v0.1.4
+(cd ../transcript-go && CMP_DIR=<folder> go test -run TestCompare .)
 CMP_DIR=<folder> cargo test compare -- --nocapture
 ```
 
 ## Shipping
 
-A library: the `release-module` topic in
-[pipeline-templates](https://forgejo.romaine.life/romaine-life/pipeline-templates)' `fleet.json`
-tags each merge that changes the code, and every fleet repository whose `go.mod` requires it
-gets a take-up. Forgejo pushes it to its public GitHub copy, which `proxy.golang.org` serves to
-builds outside CI.
+A library: the `release-module` topic tags each merge that changes the code, and a user takes
+the crate by that tag.
