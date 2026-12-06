@@ -254,6 +254,3 @@ pub fn last_reply(path: impl AsRef<Path>) -> Result<(String, String), Error> {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod compare;
