@@ -40,26 +40,10 @@ let at = transcript::read(path, from, |text| seen.push(text.to_string()))?;
 Each line is read as Go's `json.Unmarshal` reads it, through
 [gojson](https://forgejo.romaine.life/ordos/gojson), so a line Go skips is skipped;
 lines are split as Go's scanner splits them; a file that won't open reads as Go's error.
-Measured against the Go side by side on 415 generated transcripts, a folder and a missing
-file (ordinary lines; every field null, missing or of the wrong type; keys in other cases;
-damaged and partial lines; CRLF; invalid UTF-8 and lone surrogates; files over 2 MB; a
-line over 2 MB): all 5,274 answers of `Messages` at four limits, `Read` from up to six
-offsets, `LastReply` and `Typed` are identical, text compared byte for byte. Linux was not
-compared side by side; its tests run in CI.
 
 ## Testing
 
 `cargo test`, on sample transcripts.
-
-The side-by-side comparison runs only when `CMP_DIR` names an empty folder: the Go writes the
-transcripts and its answers there, then the Rust runs the same calls and prints every
-difference. The Go's recorder is `compare_test.go` at v0.1.4, run in a checkout of that tag:
-
-```text
-git worktree add ../transcript-go v0.1.4
-(cd ../transcript-go && CMP_DIR=<folder> go test -run TestCompare .)
-CMP_DIR=<folder> cargo test compare -- --nocapture
-```
 
 ## Shipping
 

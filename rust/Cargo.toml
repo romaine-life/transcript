@@ -13,5 +13,4 @@ gojson = { git = "https://forgejo.romaine.life/ordos/gojson" }
 serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
-serde_json = "1.0.154"
 tempfile = "3.27.0"
