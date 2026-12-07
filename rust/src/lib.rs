@@ -1,5 +1,5 @@
 //! Reads a Claude session's transcript for what was said in it, as the Go package
-//! `forgejo.romaine.life/ordos/transcript` does: the messages sent, carrying on from
+//! `forgejo.romaine.life/ix/transcript` does: the messages sent, carrying on from
 //! where a read stopped, the last reply and the folder it ran in, and a prompt as it was
 //! typed. Each line is read as Go's `json.Unmarshal` reads it (gojson), so the same lines
 //! count and the same are skipped.

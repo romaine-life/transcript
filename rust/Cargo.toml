@@ -2,14 +2,14 @@
 name = "transcript"
 version = "0.1.6"
 edition = "2024"
-description = "Reads a Claude session's transcript for what was said in it, as the Go package forgejo.romaine.life/ordos/transcript does"
+description = "Reads a Claude session's transcript for what was said in it, as the Go package forgejo.romaine.life/ix/transcript does"
 license = "MIT"
-repository = "https://forgejo.romaine.life/ordos/transcript"
+repository = "https://forgejo.romaine.life/ix/transcript"
 publish = false
 
 [dependencies]
 # Each line read as Go's json.Unmarshal reads it.
-gojson = { git = "https://forgejo.romaine.life/ordos/gojson" }
+gojson = { git = "https://forgejo.romaine.life/ix/gojson" }
 serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
