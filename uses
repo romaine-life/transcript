@@ -1,0 +1,4 @@
+# What transcript builds against (pipeline-templates suites/c/uses.mjs).
+ix/base
+ix/decl
+ix/platform

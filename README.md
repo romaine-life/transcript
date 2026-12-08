@@ -14,38 +14,43 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 
 ## Using it
 
-The crate `transcript` (`rust/`), taken by git tag as
-[netclient](https://forgejo.romaine.life/ix/netclient) is. It was converted from the Go
-module ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
-[ATT-98](https://openproject.home.romaine.life/wp/ATT-98)), which went with
-[ORD-50](https://openproject.home.romaine.life/wp/ORD-50) once no Go program imported it;
-v0.1.4 is the last tag with it.
+**C** (`include/transcript.h`, a component of the ix world, ORD-129, ORD-202; it replaced the Rust
+crate, which is in this repository's history up to `df46c0e`). A world component builds it in
+through Ammon (`--with ix/transcript=<checkout>`, beside ix/base, ix/decl and ix/platform):
 
-```toml
-transcript = { git = "https://forgejo.romaine.life/ix/transcript", tag = "v…" }
+```c
+#include "transcript.h"
+
+struct buf reply, cwd;
+buf_init(&reply, alloc_heap());
+buf_init(&cwd, alloc_heap());
+struct error err;
+if (transcript_last_reply(path, &reply, &cwd, &err) != status_ok) { ... }
+
+int64_t at;
+if (transcript_read(path, from, seen, ctx, &at, &err) != status_ok) { ... }
 ```
 
-```rust
-let (reply, cwd) = transcript::last_reply(path)?;
-let at = transcript::read(path, from, |text| seen.push(text.to_string()))?;
-```
-
-| Go | Rust |
+| Go | C |
 | --- | --- |
-| `Messages(path, max)` | `messages(path, max)` |
-| `Read(path, from, fn)` returning `(int64, error)` | `read(path, from, f) -> Result<i64, Error>` (on an error, Go's offset is the one passed in) |
-| `LastReply(path)` | `last_reply(path) -> Result<(reply, cwd), Error>` |
-| `Typed(prompt)` | `typed(prompt)` |
+| `Messages(path, max)` | `transcript_messages(path, max, a, &list)`; `transcript_list_drop` |
+| `Read(path, from, fn)` returning `(int64, error)` | `transcript_read(path, from, seen, ctx, &at, &err)`, `seen(text, ctx)` called for each; on an error `at` is untouched |
+| `LastReply(path)` | `transcript_last_reply(path, &reply, &cwd, &err)`, appending to both |
+| `Typed(prompt)` | `transcript_typed(prompt)`, a slice of `prompt` |
 
-Each line is read as Go's `json.Unmarshal` reads it, through
-[gojson](https://forgejo.romaine.life/ix/gojson), so a line Go skips is skipped;
-lines are split as Go's scanner splits them; a file that won't open reads as Go's error.
+Each line is a record read with [decl](https://forgejo.romaine.life/ix/decl), its fields all
+optional as Go's `json.Unmarshal` left them, so a line Go skipped is skipped; lines are split as
+Go's scanner split them. Files are read through [platform](https://forgejo.romaine.life/ix/platform),
+and a file that won't open reads as platform's error (`can't open <path>: <why>`). The
+differences from the Go and the Rust are listed on
+[ORD-202](https://openproject.home.romaine.life/wp/ORD-202).
 
 ## Testing
 
-`cargo test`, on sample transcripts.
+The C suite (pipeline-templates `suites/c`): Ammon builds it and runs `test/transcript_test.c`
+under ASan and UBSan (and TSan on Linux), on sample transcripts; clang-tidy and the house checker
+read it.
 
 ## Shipping
 
-A library: the `release-module` topic tags each merge that changes the code, and a user takes
-the crate by that tag.
+A library: the `release-module` topic tags each merge that changes the code.
