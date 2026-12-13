@@ -422,3 +422,89 @@ enum status transcript_last_reply(str path, struct buf *reply, struct buf *cwd, 
     buf_drop(&last.cwd);
     return status_ok;
 }
+
+// ---- Tool calls
+
+// A tool-call line: the fields a call is told of, and its content kept as JSON, read again as
+// blocks. Each block's input is kept as JSON too, so a tool whose input holds a command of another
+// shape costs that block alone.
+#define TRANSCRIPT_TOOL_LINE(X)                                                                                        X(opt(string), timestamp, "timestamp")                                                                             X(opt(string), session, "sessionId")                                                                               X(opt(string), cwd, "cwd")                                                                                         X(opt(record(transcript_content)), message, "message")
+DECL_RECORD(transcript_tool_line, TRANSCRIPT_TOOL_LINE);
+DECL_DESCRIBE(transcript_tool_line, TRANSCRIPT_TOOL_LINE);
+
+#define TRANSCRIPT_TOOL_BLOCK(X)                                                                                       X(opt(string), type, "type")                                                                                       X(opt(string), id, "id")                                                                                           X(opt(string), name, "name")                                                                                       X(opt(raw), input, "input")
+DECL_RECORD(transcript_tool_block, TRANSCRIPT_TOOL_BLOCK);
+DECL_DESCRIBE(transcript_tool_block, TRANSCRIPT_TOOL_BLOCK);
+
+#define TRANSCRIPT_TOOL_BLOCKS(X) X(list(record(transcript_tool_block)), blocks, "b")
+DECL_RECORD(transcript_tool_blocks, TRANSCRIPT_TOOL_BLOCKS);
+DECL_DESCRIBE(transcript_tool_blocks, TRANSCRIPT_TOOL_BLOCKS);
+
+#define TRANSCRIPT_TOOL_INPUT(X) X(opt(string), command, "command")
+DECL_RECORD(transcript_tool_input, TRANSCRIPT_TOOL_INPUT);
+DECL_DESCRIBE(transcript_tool_input, TRANSCRIPT_TOOL_INPUT);
+
+struct tool_calls {
+    void (*seen)(const struct transcript_tool_call *call, void *ctx);
+    void *ctx;
+};
+
+static str opt_text(const struct buf *b, bool some) {
+    return some ? buf_str(b) : transcript_none;
+}
+
+static void tool_line(str text, void *ctx) {
+    struct tool_calls *t = ctx;
+    // Only a line with a tool's use is read: most of a transcript is text and tools' output, and
+    // a tool's result names its use as "tool_use_id", never as a block of that type.
+    if (str_find(text, STR("\"type\":\"tool_use\"")) == text.len) {
+        return;
+    }
+    struct transcript_tool_line l;
+    struct error err;
+    if (decl_json_read(&transcript_tool_line_decl, text, &l, alloc_heap(), &err) != status_ok) {
+        return;
+    }
+    str content = l.message.some ? buf_str(&l.message.value.content) : transcript_none;
+    struct transcript_tool_blocks b;
+    if (content.len > 0 && content.ptr[0] == '[' && text_as(&transcript_tool_blocks_decl, "b", content, &b)) {
+        for (size_t i = 0; i < b.blocks.len; i++) {
+            const struct transcript_tool_block *block = &b.blocks.items[i];
+            if (!block->type.some || !str_eq(buf_str(&block->type.value), STR("tool_use"))) {
+                continue;
+            }
+            struct transcript_tool_input in = {};
+            bool has_input = false;
+            if (block->input.some && block->input.value.len > 0 && block->input.value.ptr[0] == '{') {
+                has_input = decl_json_read(&transcript_tool_input_decl, buf_str(&block->input.value), &in,
+                                           alloc_heap(), &err) == status_ok;
+            }
+            struct transcript_tool_call call = {
+                .id = opt_text(&block->id.value, block->id.some),
+                .tool = opt_text(&block->name.value, block->name.some),
+                .command = has_input ? opt_text(&in.command.value, in.command.some) : transcript_none,
+                .timestamp = opt_text(&l.timestamp.value, l.timestamp.some),
+                .session = opt_text(&l.session.value, l.session.some),
+                .cwd = opt_text(&l.cwd.value, l.cwd.some),
+            };
+            t->seen(&call, t->ctx);
+            if (has_input) {
+                decl_drop(&transcript_tool_input_decl, &in);
+            }
+        }
+        decl_drop(&transcript_tool_blocks_decl, &b);
+    }
+    decl_drop(&transcript_tool_line_decl, &l);
+}
+
+enum status transcript_tool_calls(str path, void (*seen)(const struct transcript_tool_call *call, void *ctx),
+                                  void *ctx, struct error *err) {
+    struct platform_file file;
+    if (platform_file_open(path, platform_open_read, &file, err) != status_ok) {
+        return status_failed;
+    }
+    struct tool_calls t = {.seen = seen, .ctx = ctx};
+    each_line(file, true, tool_line, &t);
+    platform_file_close(&file);
+    return status_ok;
+}

@@ -261,3 +261,56 @@ TEST(null_content_is_pure_and_missing_content_is_not) {
     buf_drop(&cwd);
     remove_file(&file);
 }
+
+// What a tool-call read passed on: each call's fields joined by |, one string per call.
+static void tool_seen(const struct transcript_tool_call *call, void *ctx) {
+    struct buf line;
+    buf_init(&line, alloc_heap());
+    const str parts[] = {call->id, call->tool, call->command, call->timestamp, call->session, call->cwd};
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) {
+        if (i > 0) {
+            buf_put_byte(&line, '|');
+        }
+        buf_put(&line, parts[i]);
+    }
+    seen_one(buf_str(&line), ctx);
+    buf_drop(&line);
+}
+
+// Every tool use in a transcript is passed on with its line's time, session and folder: several in
+// one message, a subagent's, a tool with no command and a last line with no line feed. A result
+// naming its use, text and lines that don't read pass nothing.
+TEST(tool_calls_are_each_tool_use) {
+    struct buf file;
+    write_file(&file, "tools.jsonl",
+               STR("{\"type\":\"user\",\"message\":{\"content\":\"run it\"}}\n"
+                   "{\"type\":\"assistant\",\"timestamp\":\"2026-12-12T10:00:00.000Z\",\"sessionId\":\"s1\","
+                   "\"cwd\":\"D:\\repos\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"ok\"},"
+                   "{\"type\":\"tool_use\",\"id\":\"toolu_1\",\"name\":\"Bash\",\"input\":{\"command\":\"git status "
+                   "&& ls\",\"description\":\"d\"}},{\"type\":\"tool_use\",\"id\":\"toolu_2\",\"name\":\"Read\","
+                   "\"input\":{\"file_path\":\"x\"}}]}}\n"
+                   "{\"type\":\"user\",\"message\":{\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":"
+                   "\"toolu_1\",\"content\":\"\\\"type\\\":\\\"tool_use\\\"\"}]}}\n"
+                   "not json, \"type\":\"tool_use\"\n"
+                   "{\"type\":\"assistant\",\"message\":{\"content\":\"\\\"type\\\":\\\"tool_use\\\"\"}}\n"
+                   "{\"type\":\"assistant\",\"isSidechain\":true,\"timestamp\":\"2026-12-12T10:01:00Z\","
+                   "\"sessionId\":\"s1\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"toolu_3\","
+                   "\"name\":\"PowerShell\",\"input\":{\"command\":7}},{\"type\":\"tool_use\",\"id\":\"toolu_4\","
+                   "\"name\":\"PowerShell\",\"input\":{\"command\":\"Get-ChildItem\"}}]}}"));
+    struct seen s = {.got = {.a = alloc_heap()}};
+    struct error err;
+    CHECK(transcript_tool_calls(buf_str(&file), tool_seen, &s, &err) == status_ok);
+    static const char *const want[] = {
+        "toolu_1|Bash|git status && ls|2026-12-12T10:00:00.000Z|s1|D:\repos",
+        "toolu_2|Read||2026-12-12T10:00:00.000Z|s1|D:\repos",
+        "toolu_3|PowerShell||2026-12-12T10:01:00Z|s1|",
+        "toolu_4|PowerShell|Get-ChildItem|2026-12-12T10:01:00Z|s1|",
+    };
+    check_list(&s.got, want, 4);
+    seen_reset(&s);
+    remove_file(&file);
+    // A missing file is an error, as a read's is.
+    EXPECT(transcript_tool_calls(STR("no-such-transcript.jsonl"), tool_seen, &s, &err) == status_failed);
+    EXPECT_EQ(s.got.len, 0);
+    transcript_list_drop(&s.got);
+}

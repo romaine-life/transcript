@@ -5,8 +5,9 @@
 > `forgejo.romaine.life/ix/transcript`; what they need comes second.
 
 Reads a Claude session's transcript for what was said in it: the messages sent, carrying on from
-where a read stopped, the last reply and the folder it ran in, and a prompt as it was typed.
-claude-pane and tmux-strip read transcripts with it.
+where a read stopped, the last reply and the folder it ran in, a prompt as it was typed, and the
+tool calls Claude made. claude-pane and tmux-strip read transcripts with it, and owner-guard's
+command census reads what agents ran.
 
 It was agent-tools' `transcript` package until shared packages got repositories of their own
 ([AGT-85](https://openproject.home.romaine.life/wp/AGT-85),
@@ -37,6 +38,7 @@ if (transcript_read(path, from, seen, ctx, &at, &err) != status_ok) { ... }
 | `Read(path, from, fn)` returning `(int64, error)` | `transcript_read(path, from, seen, ctx, &at, &err)`, `seen(text, ctx)` called for each; on an error `at` is untouched |
 | `LastReply(path)` | `transcript_last_reply(path, &reply, &cwd, &err)`, appending to both |
 | `Typed(prompt)` | `transcript_typed(prompt)`, a slice of `prompt` |
+| (new in C, ORD-1156) | `transcript_tool_calls(path, seen, ctx, &err)`: each tool use, `seen(&call, ctx)` with its id, tool, `input.command`, time, session and folder; owner-guard's command census reads the transcript archive with it |
 
 Each line is a record read with [decl](https://forgejo.romaine.life/ix/decl), its fields all
 optional as Go's `json.Unmarshal` left them, so a line Go skipped is skipped; lines are split as
