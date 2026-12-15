@@ -2,7 +2,7 @@
 // scanner's), and the content's edges: null, missing, and white space beyond ASCII.
 #include "../src/transcript_internal.h"
 
-#include <ammon_test.h>
+#include <test_harness.h>
 #include <stdio.h>
 
 #include "platform/core.h"

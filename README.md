@@ -17,7 +17,7 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 
 **C** (`include/transcript.h`, a component of the ix world, ORD-129, ORD-202; it replaced the Rust
 crate, which is in this repository's history up to `df46c0e`). A world component builds it in
-through Ammon (`--with ix/transcript=<checkout>`, beside ix/base, ix/decl and ix/platform):
+through anvil/builder, beside ix/base, ix/decl and ix/platform:
 
 ```c
 #include "transcript.h"
@@ -49,7 +49,7 @@ differences from the Go and the Rust are listed on
 
 ## Testing
 
-The C suite (pipeline-templates `suites/c`): Ammon builds it and runs `test/transcript_test.c`
+The C suite (pipeline-templates `suites/c`): the builder builds it and runs `test/transcript_test.c`
 under ASan and UBSan (and TSan on Linux), on sample transcripts; clang-tidy and the house checker
 read it.
 
