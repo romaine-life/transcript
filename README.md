@@ -17,7 +17,7 @@ It was agent-tools' `transcript` package until shared packages got repositories 
 
 **C** (`include/transcript.h`, a component of the ix world, ORD-129, ORD-202; it replaced the Rust
 crate, which is in this repository's history up to `df46c0e`). A world component builds it in
-through anvil/builder, beside ix/base, ix/decl and ix/platform:
+through ix/builder, beside ix/base, ix/decl and ix/platform:
 
 ```c
 #include "transcript.h"
