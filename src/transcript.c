@@ -3,6 +3,7 @@
 // it, and a line that isn't such a record is skipped.
 #include "transcript_internal.h"
 
+#include "base/utf8.h"
 #include "decl.h"
 #include "platform/file.h"
 
@@ -45,63 +46,32 @@ static const str transcript_none = {"", 0};
 
 // ---- Words
 
-// The code point at s[at] and its length in bytes, or 0 for a byte that doesn't start one. Only
-// what white space needs is read: one to three bytes.
-static uint32_t trim_decode(str s, size_t at, size_t *len) {
-    unsigned char b0 = (unsigned char)s.ptr[at];
-    *len = 0;
-    if (b0 < 0x80) {
-        *len = 1;
-        return b0;
-    }
-    size_t n = (b0 & 0xE0) == 0xC0 ? 2 : ((b0 & 0xF0) == 0xE0 ? 3 : 0);
-    if (n == 0 || s.len - at < n) {
-        return 0;
-    }
-    uint32_t c = b0 & (n == 2 ? 0x1Fu : 0x0Fu);
-    for (size_t i = 1; i < n; i++) {
-        unsigned char b = (unsigned char)s.ptr[at + i];
-        if ((b & 0xC0) != 0x80) {
-            return 0;
-        }
-        c = (c << 6) | (b & 0x3Fu);
-    }
-    if (c < (n == 2 ? 0x80u : 0x800u)) {
-        return 0; // overlong
-    }
-    *len = n;
-    return c;
-}
-
-// Unicode's White_Space, as Rust's char::is_whitespace and Go's unicode.IsSpace read it.
+// Unicode's White_Space, as Rust's char::is_whitespace and Go's unicode.IsSpace read it. A bad
+// byte reads as U+FFFD, which isn't, so the trim stops there. ix/base has no such table.
 static bool trim_space(uint32_t c) {
     return (c >= 0x09 && c <= 0x0D) || c == 0x20 || c == 0x85 || c == 0xA0 || c == 0x1680 ||
            (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000;
 }
 
 str transcript_trim(str s) {
-    size_t start = 0, end = s.len;
-    while (start < end) {
+    size_t start = 0;
+    while (start < s.len) {
         size_t len;
-        uint32_t c = trim_decode(s, start, &len);
-        if (len == 0 || !trim_space(c)) {
+        if (!trim_space(utf8_decode(s, start, &len))) {
             break;
         }
         start += len;
     }
-    while (end > start) {
-        size_t at = end - 1;
-        while (at > start && end - at < 3 && ((unsigned char)s.ptr[at] & 0xC0) == 0x80) {
-            at--;
-        }
+    str rest = str_slice(s, start, s.len - start);
+    size_t end = rest.len;
+    while (end > 0) {
         size_t len;
-        uint32_t c = trim_decode(s, at, &len);
-        if (len != end - at || !trim_space(c)) {
+        if (!trim_space(utf8_decode_last(rest, end, &len))) {
             break;
         }
-        end = at;
+        end -= len;
     }
-    return str_slice(s, start, end - start);
+    return str_slice(rest, 0, end);
 }
 
 str transcript_typed(str prompt) {
