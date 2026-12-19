@@ -46,36 +46,8 @@ static const str transcript_none = {"", 0};
 
 // ---- Words
 
-// Unicode's White_Space, as Rust's char::is_whitespace and Go's unicode.IsSpace read it. A bad
-// byte reads as U+FFFD, which isn't, so the trim stops there. ix/base has no such table.
-static bool trim_space(uint32_t c) {
-    return (c >= 0x09 && c <= 0x0D) || c == 0x20 || c == 0x85 || c == 0xA0 || c == 0x1680 ||
-           (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000;
-}
-
-str transcript_trim(str s) {
-    size_t start = 0;
-    while (start < s.len) {
-        size_t len;
-        if (!trim_space(utf8_decode(s, start, &len))) {
-            break;
-        }
-        start += len;
-    }
-    str rest = str_slice(s, start, s.len - start);
-    size_t end = rest.len;
-    while (end > 0) {
-        size_t len;
-        if (!trim_space(utf8_decode_last(rest, end, &len))) {
-            break;
-        }
-        end -= len;
-    }
-    return str_slice(rest, 0, end);
-}
-
 str transcript_typed(str prompt) {
-    str p = transcript_trim(prompt);
+    str p = utf8_trim_space(prompt);
     if (p.len > 0 && (p.ptr[0] == '/' || p.ptr[0] == '<')) {
         return transcript_none;
     }
@@ -254,7 +226,7 @@ void transcript_messages(str path, size_t max, struct allocator *a, struct trans
         if (str_eq(line_type(&l), STR("user")) && !(l.is_meta.some && l.is_meta.value)) {
             struct buf s;
             buf_init(&s, alloc_heap());
-            str m = line_text(&l, &s) ? transcript_trim(buf_str(&s)) : transcript_none;
+            str m = line_text(&l, &s) ? utf8_trim_space(buf_str(&s)) : transcript_none;
             if (m.len > 0) {
                 list_push(out, m);
             }
@@ -361,7 +333,7 @@ static void last_line(str text, void *ctx) {
         struct buf s;
         buf_init(&s, alloc_heap());
         (void)line_text(&l, &s);
-        str t = transcript_trim(buf_str(&s));
+        str t = utf8_trim_space(buf_str(&s));
         if (str_eq(line_type(&l), STR("assistant")) && t.len > 0) {
             buf_clear(&last->reply);
             buf_put(&last->reply, t);
